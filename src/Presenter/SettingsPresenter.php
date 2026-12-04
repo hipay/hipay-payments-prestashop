@@ -87,6 +87,7 @@ class SettingsPresenter implements PresenterInterface
             'const' => [
                 'BIZUM_CODE' => PaymentMethod::BIZUM_CODE,
                 'BIZUM_MIN_AMOUNT' => PaymentMethod::BIZUM_MIN_AMOUNT,
+                'HOSTED_FIELDS_ONLY_CODES' => \HiPay\PrestaShop\Settings\Entity\AdvancedPaymentSettings::HOSTED_FIELDS_ONLY_CODES,
                 'ENV_TEST' => AccountSettings::MODE_TEST,
                 'ENV_PRODUCTION' => AccountSettings::MODE_PRODUCTION,
                 'DISPLAY_MODE_HOSTED_FIELDS' => CardPaymentSettings::DISPLAY_MODE_HOSTED_FIELDS,

@@ -9,4 +9,4 @@
  * @author    HiPay partner
  * @copyright 2025
  * @license   http://opensource.org/licenses/afl-3.0.php  Academic Free License (AFL 3.0)
- */#checkout-payment-step .hipay-payments-iframe.disabled iframe{display:none}#checkout-payment-step .hipay-payments-apm-paypal.disabled>div{display:none}#checkout-payment-step .hipay-payments-apm-applepay.disabled>div{display:none}#checkout-payment-step .hipay-payments-apm-applepay .hipay-payments-applepay-container{height:45px}
+ */#checkout-payment-step .hipay-payments-iframe.disabled iframe{display:none}#checkout-payment-step .hipay-payments-apm-paypal.disabled>div{display:none}#checkout-payment-step .hipay-payments-apm-applepay.disabled>div{display:none}#checkout-payment-step .hipay-payments-apm-applepay .hipay-payments-applepay-container{height:45px}#checkout-payment-step .hipay-payments-apm-googlepay.disabled{opacity:.6;cursor:not-allowed}#checkout-payment-step .hipay-payments-apm-googlepay.disabled .hipay-payments-googlepay-container{pointer-events:none}

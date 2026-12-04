@@ -88,7 +88,7 @@
         </div>
         <!-- /Enabled -->
         <!-- Channel -->
-        {if $data.mainSettings.hostedPageEnabled && $code != 'applepay'}
+        {if $data.mainSettings.hostedPageEnabled && !($code is in $data.extra.const.HOSTED_FIELDS_ONLY_CODES)}
             <div class="form-group">
                 <label class="control-label col-lg-3">
                     {l s='Hosted Page' mod='hipaypayments'}
@@ -151,7 +151,7 @@
                         name="hpAdvancedPaymentSettings[paymentMethods][{$k|intval}][maxAmount]"
                         onchange="hipayFormatAmountComplete(this)"
                         data-decimals="{$data.extra.currencies.defaultIsoDecimals|intval}"
-                        value="{$data.otherPMSettings.paymentMethods[$k|intval]['maxAmount']|floatval}" />
+                        value="{if $data.otherPMSettings.paymentMethods[$k|intval]['maxAmount']|floatval}{$data.otherPMSettings.paymentMethods[$k|intval]['maxAmount']|floatval}{/if}" />
                 </div>
             </div>
         </div>

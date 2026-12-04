@@ -1,0 +1,19 @@
+className: 'GooglePay'
+defaults:
+  enabled: false
+  code: 'googlepay'
+  name: 'Google Pay'
+  displayName: []
+  merchantDisplayName: ''
+  minAmount: 0.00
+  maxAmount: 0.00
+  currenciesCountriesManaged: true
+  currencies: []
+  countries: []
+  minAmountForced: false
+  maxAmountForced: false
+  currenciesForced: false
+  countriesForced: false
+  displayMode: 'binary'
+  channel: 'hosted_fields'
+  canRefund: true

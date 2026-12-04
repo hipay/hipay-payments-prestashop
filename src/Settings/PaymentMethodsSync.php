@@ -119,9 +119,12 @@ class PaymentMethodsSync
                 continue;
             }
         }
-        if (!$settings->otherPMSettings->isInstalled('applepay')) {
+        foreach (AdvancedPaymentSettings::HOSTED_FIELDS_ONLY_CODES as $walletCode) {
+            if ($settings->otherPMSettings->isInstalled($walletCode)) {
+                continue;
+            }
             try {
-                $installer->installAPMByCode('applepay', 'Apple Pay', $settings);
+                $installer->installAPMByCode($walletCode, AdvancedPaymentSettings::APM_CODES[$walletCode]['name'], $settings);
             } catch (\Exception|\Symfony\Component\Serializer\Exception\ExceptionInterface $e) {
                 $logger->error($e->getMessage());
             }
@@ -129,7 +132,7 @@ class PaymentMethodsSync
 
         $advancedPaymentSettings = $settings->otherPMSettings;
         foreach ($advancedPaymentSettings->paymentMethods as $k => $paymentMethod) {
-            if ('applepay' === $paymentMethod->code) {
+            if (in_array($paymentMethod->code, AdvancedPaymentSettings::HOSTED_FIELDS_ONLY_CODES, true)) {
                 continue;
             }
             $codeExists = (bool) array_filter($availableProducts, function($product) use ($paymentMethod) {
