@@ -38,6 +38,7 @@ class AdvancedPaymentSettings
         'alma-3x' => ['name' => 'Alma 3x', 'builder' => Builder\Alma3xRequestBuilder::class, 'discriminatorMap' => APM\Alma3x::class],
         'alma-4x' => ['name' => 'Alma 4x', 'builder' => Builder\Alma4xRequestBuilder::class, 'discriminatorMap' => APM\Alma4x::class],
         'applepay' => ['name' => 'Apple Pay', 'builder' => Builder\ApplePayRequestBuilder::class, 'discriminatorMap' => APM\ApplePay::class],
+        'googlepay' => ['name' => 'Google Pay', 'builder' => Builder\GooglePayRequestBuilder::class, 'discriminatorMap' => APM\GooglePay::class],
         'bancomatpay' => ['name' => 'Bancomat Pay', 'builder' => Builder\BancomatPayRequestBuilder::class, 'discriminatorMap' => APM\BancomatPay::class],
         'przelewy24' => ['name' => 'Blik / Przelewy24', 'builder' => Builder\P24RequestBuilder::class, 'discriminatorMap' => APM\P24::class],
         'illicado' => ['name' => 'Illicado', 'builder' => Builder\IllicadoRequestBuilder::class, 'discriminatorMap' => APM\Illicado::class],
@@ -48,6 +49,8 @@ class AdvancedPaymentSettings
         '3xcb-no-fees' => ['name' => 'Oney - 3x Carte Bancaire sans frais', 'builder' => Builder\OneyRequestBuilder::class, 'discriminatorMap' => APM\Oney::class],
         '4xcb-no-fees' => ['name' => 'Oney - 4x Carte Bancaire sans frais', 'builder' => Builder\OneyRequestBuilder::class, 'discriminatorMap' => APM\Oney::class],
     ];
+
+    const HOSTED_FIELDS_ONLY_CODES = ['applepay', 'googlepay'];
 
     /** @var AbstractAdvancedPaymentMethod[] */
     public $paymentMethods;

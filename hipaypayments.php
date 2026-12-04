@@ -35,7 +35,7 @@ class HiPayPayments extends PaymentModule
     {
         $this->name = 'hipaypayments';
         $this->author = 'HiPay';
-        $this->version = '5.2.4';
+        $this->version = '5.3.0';
         $this->tab = 'payments_gateways';
         $this->ps_versions_compliancy = [
             'min' => '9.0',
@@ -249,6 +249,26 @@ class HiPayPayments extends PaymentModule
                 }
                 $deliveryAddress = new Address((int) $this->context->cart->id_address_delivery);
 
+                /** @var \HiPay\PrestaShop\Settings\Entity\APM\GooglePay|false $googlePaySettings */
+                $googlePaySettings = $settings->otherPMSettings->findByCode(\HiPay\PrestaShop\Settings\Entity\APM\GooglePay::CODE);
+                $googlePaySpecifics = [];
+                if (false !== $googlePaySettings && in_array(\HiPay\PrestaShop\Settings\Entity\APM\GooglePay::CODE, $apmCodes, true)) {
+                    $cartCurrency = new Currency((int) $this->context->cart->id_currency);
+                    $invoiceAddress = new Address((int) $this->context->cart->id_address_invoice);
+                    $googlePaySpecifics = [
+                        'merchantDisplayName' => $googlePaySettings->resolveMerchantDisplayName((int) $this->context->shop->id, (int) $this->context->shop->id_shop_group),
+                        'amount' => number_format(
+                            (float) $this->context->cart->getOrderTotal(),
+                            isset($cartCurrency->precision) ? (int) $cartCurrency->precision : 2,
+                            '.',
+                            ''
+                        ),
+                        'currencyCode' => strtoupper((string) $cartCurrency->iso_code),
+                        'countryCode' => strtoupper((string) Country::getIsoById((int) $invoiceAddress->id_country)),
+                        'supportedNetworks' => \HiPay\PrestaShop\Settings\Entity\APM\GooglePay::SUPPORTED_NETWORKS,
+                    ];
+                }
+
                 Media::addJsDef([
                     'PSHiPayData' => [
                         'credentials' => [
@@ -278,6 +298,7 @@ class HiPayPayments extends PaymentModule
                             'multiBrowserDisplayMode' => false !== $applePaySettings ? $applePaySettings->multiBrowserDisplayMode : 'popup',
                             'paymentErrorUrl' => $this->context->link->getModuleLink((string) $this->name, 'redirect', ['action' => 'paymentError']),
                         ],
+                        'googlePaySpecifics' => $googlePaySpecifics,
                         'apmCodes' => $apmCodes,
                         'paymentControllerUrl' => $this->context->link->getModuleLink((string) $this->name, 'payment', ['token' => \Tools::getToken(), 'action' => 'sendHFPayment']),
                         'cartDetails' => [
@@ -297,6 +318,8 @@ class HiPayPayments extends PaymentModule
                         ],
                         'translations' => [
                             'total' => $this->l('Total'),
+                            'acceptTerms' => $this->l('Please accept terms and conditions to complete the payment.'),
+                            'googlePayError' => $this->l('An error occurred while processing your payment. Please try again or contact our customer support'),
                         ],
                     ],
                 ]);
@@ -425,6 +448,24 @@ class HiPayPayments extends PaymentModule
     }
 
     /**
+     * @param \HiPay\PrestaShop\Settings\Settings $settings
+     * @return string
+     */
+    public function getGooglePayPaymentByBinaries(\HiPay\PrestaShop\Settings\Settings $settings): string
+    {
+        $googlePay = $settings->otherPMSettings->findByCode(\HiPay\PrestaShop\Settings\Entity\APM\GooglePay::CODE);
+        try {
+            if (!$googlePay || !$googlePay->isEligibleWithCart($this->context->cart)) {
+                return '';
+            }
+
+            return (string) $this->context->smarty->fetch('module:hipaypayments/views/templates/front/hookDisplayPaymentByBinaries_googlepay.tpl');
+        } catch (Exception $e) {
+            return '';
+        }
+    }
+
+    /**
      * @param mixed[] $params
      * @return string
      * @throws SmartyException
@@ -436,6 +477,7 @@ class HiPayPayments extends PaymentModule
         $html = $this->getCardPaymentByBinaries($settings);
         $html .= $this->getPayPalPaymentByBinaries($settings);
         $html .= $this->getApplePayPaymentByBinaries($settings);
+        $html .= $this->getGooglePayPaymentByBinaries($settings);
 
         return $html;
     }

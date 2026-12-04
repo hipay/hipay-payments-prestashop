@@ -127,7 +127,7 @@
                         onchange="hipayFormatAmountComplete(this)"
                         oninput="hipayPreventNegativeAmount(this)"
                         data-decimals="{$data.extra.currencies.defaultIsoDecimals|intval}"
-                        value="{$data.otherPMSettings.paymentMethods[$k|intval]['maxAmount']|floatval}" />
+                        value="{if $data.otherPMSettings.paymentMethods[$k|intval]['maxAmount']|floatval}{$data.otherPMSettings.paymentMethods[$k|intval]['maxAmount']|floatval}{/if}" />
                 </div>
             </div>
         </div>

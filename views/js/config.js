@@ -56,6 +56,8 @@ class HiPayFormManager {
         oneClick: 'input[name="hpCardPaymentSettings[oneClickEnabled]"]',
         environmentDisableable: '.js-hp-environment-radio-block input',
         environmentReadOnlyable: '#js-hipay-env-test-block input, #js-hipay-env-prod-block input',
+        langInput: '.hipay-lang-input',
+        langBtn: '.js-hipay-lang-btn',
       },
       switches: {
         demoMode: '.js-hipay-enable-demo-mode-switch',
@@ -90,6 +92,7 @@ class HiPayFormManager {
       this.initializeCPMHandling();
       this.initializeOrderableHandling();
       this.initializeModalsHandling();
+      this.initializeLangSwitchHandling();
 
       console.log('HiPay form manager initialized successfully');
     } catch (error) {
@@ -352,6 +355,28 @@ class HiPayFormManager {
   /**
    * Initialize orderable panels handling
    */
+  /**
+   * Initialize language switch buttons of multilingual fields
+   */
+  initializeLangSwitchHandling() {
+    document.querySelectorAll(this.selectors.inputs.langBtn).forEach(btn => {
+      btn.addEventListener('click', (event) => {
+        event.preventDefault();
+
+        const idLang = btn.getAttribute('data-lang');
+        // Scope to the field the button belongs to: several multilingual fields share these classes
+        const scope = btn.closest('.form-group') || document;
+
+        scope.querySelectorAll(this.selectors.inputs.langInput).forEach(input => {
+          input.style.display = input.getAttribute('data-lang') === idLang ? '' : 'none';
+        });
+
+        scope.querySelectorAll(this.selectors.inputs.langBtn)
+          .forEach(otherBtn => otherBtn.classList.toggle('active', otherBtn === btn));
+      });
+    });
+  }
+
     /**
    * Initialize orderable panels handling
    */

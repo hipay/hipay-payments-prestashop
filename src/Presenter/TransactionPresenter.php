@@ -17,6 +17,7 @@ namespace HiPay\PrestaShop\Presenter;
 use AG\PSModuleUtils\Presenter\PresenterInterface;
 use AG\PSModuleUtils\Utils\AmountOfMoney;
 use HiPay\Fullservice\Gateway\Model\Transaction;
+use HiPay\PrestaShop\Settings\Entity\APM\GooglePay;
 use HiPay\PrestaShop\Settings\Entity\MainSettings;
 use HiPay\PrestaShop\Settings\Settings;
 use HiPay\PrestaShop\Settings\SettingsLoader;
@@ -53,6 +54,18 @@ class TransactionPresenter implements PresenterInterface
     const STATE_FORWARDING = 'forwarding';
     const MULTIBANCO_PAYMENT_PRODUCT_CODE = 'multibanco';
     const MOONEY_PAYMENT_PRODUCT_CODE = 'sisal';
+
+    /**
+     *
+     * @param Transaction $transaction
+     * @return bool
+     */
+    public static function isGooglePayTransaction(Transaction $transaction): bool
+    {
+        $customData = $transaction->getCustomData();
+
+        return is_array($customData) && GooglePay::CODE === ($customData['wallet'] ?? null);
+    }
 
     /** @var \HiPayPayments */
     private $module;
@@ -127,6 +140,10 @@ class TransactionPresenter implements PresenterInterface
         $statusId = $transaction->getStatus();
         switch ($statusId) {
             case self::STATUS_AUTHORIZED:
+                if (self::isGooglePayTransaction($transaction)) {
+                    return $this->settings->pendingAuthStatusId;
+                }
+
                 return $this->settings->mainSettings->captureMode === MainSettings::CAPTURE_MODE_AUTO ? $this->settings->pendingAuthStatusId : $this->settings->pendingCaptureStatusId;
             case self::STATUS_CAPTURED:
                 $transactionCurrencyCode = $transaction->getCurrency();
@@ -176,7 +193,9 @@ class TransactionPresenter implements PresenterInterface
         if (false === $idOrderState) {
             return $this->dataPresented;
         }
-        $paymentMethod = $this->settings->cardPaymentSettings->findByCode($transaction->getPaymentProduct());
+        $paymentMethod = self::isGooglePayTransaction($transaction)
+            ? $this->settings->otherPMSettings->findByCode(GooglePay::CODE)
+            : $this->settings->cardPaymentSettings->findByCode($transaction->getPaymentProduct());
         $paymentMethodName = 'N/A';
         if (false === $paymentMethod) {
             $paymentMethod = $this->settings->otherPMSettings->findByCode($transaction->getPaymentProduct());

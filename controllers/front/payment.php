@@ -73,6 +73,12 @@ class HiPayPaymentsPaymentModuleFrontController extends ModuleFrontController
             if (null === $data) {
                 throw new Exception('Received null data');
             }
+            $isGooglePay = \HiPay\PrestaShop\Settings\Entity\APM\GooglePay::CODE === ($data['wallet'] ?? '');
+            if ($isGooglePay) {
+                $data['card_brand'] = (string) ($data['payment_product'] ?? '');
+                $data['payment_product'] = \HiPay\PrestaShop\Settings\Entity\APM\GooglePay::CODE;
+                unset($data['one_click'], $data['multi_use'], $data['forceHostedPage'], $data['moto']);
+            }
             $paymentMethodCode = $data['payment_product'] ?? '';
             $isCardPayment = isset(CardPaymentSettings::CARDS_PAYMENT_CODES[$paymentMethodCode]);
             /** @var \HiPay\PrestaShop\Builder\PaymentRequestBuilderFactory $requestBuilderFactory */
@@ -82,7 +88,11 @@ class HiPayPaymentsPaymentModuleFrontController extends ModuleFrontController
             /** @var \HiPay\Fullservice\Gateway\Request\Order\OrderRequest $orderRequest */
             $orderRequest = $builder->buildRequest();
 
-            $orderRequest->payment_product = $data['payment_product'] ?? '';
+            if ($isGooglePay) {
+                $paymentMethodCode = $orderRequest->payment_product;
+            } else {
+                $orderRequest->payment_product = $data['payment_product'] ?? '';
+            }
             // $paymentMethod = new \HiPay\Fullservice\Gateway\Request\PaymentMethod\CardTokenPaymentMethod();
             if (isset($data['one_click']) && $data['one_click']) {
                 $cardToken = (string) ($data['token'] ?? '');

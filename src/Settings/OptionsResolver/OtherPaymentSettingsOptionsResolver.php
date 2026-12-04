@@ -75,6 +75,8 @@ class OtherPaymentSettingsOptionsResolver extends AbstractSettingsResolver
                 'merchantPromotion',
                 'multiBrowserEnabled',
                 'multiBrowserDisplayMode',
+                'displayName',
+                'merchantDisplayName',
             ])
             ->setNormalizer(
                 'code',
@@ -139,13 +141,13 @@ class OtherPaymentSettingsOptionsResolver extends AbstractSettingsResolver
             ->setNormalizer(
                 'minAmount',
                 function (Options $options, $value) {
-                    return (float) $value;
+                    return $this->normalizeAmount($value);
                 }
             )
             ->setNormalizer(
                 'maxAmount',
                 function (Options $options, $value) {
-                    return (float) $value;
+                    return $this->normalizeAmount($value);
                 }
             )
             ->setNormalizer(
@@ -196,6 +198,43 @@ class OtherPaymentSettingsOptionsResolver extends AbstractSettingsResolver
                     $value = trim($value);
                     return in_array($value, ['popup', 'modal'], true) ? $value : 'popup';
                 }
+            )
+            ->setNormalizer(
+                'displayName',
+                function (Options $options, $value) {
+                    $labels = [];
+                    foreach ((array) $value as $idLang => $label) {
+                        $label = trim((string) $label);
+                        if ('' !== $label) {
+                            $labels[(int) $idLang] = $label;
+                        }
+                    }
+
+                    return $labels;
+                }
+            )
+            ->setNormalizer(
+                'merchantDisplayName',
+                function (Options $options, $value) {
+                    return trim((string) $value);
+                }
             );
+    }
+
+    /**
+     *
+     * @param mixed $value
+     * @return float|mixed
+     */
+    private function normalizeAmount($value)
+    {
+        if (null === $value || (is_string($value) && '' === trim($value))) {
+            return 0.0;
+        }
+        if (is_string($value)) {
+            $value = str_replace(',', '.', trim($value));
+        }
+
+        return is_numeric($value) ? (float) $value : $value;
     }
 }

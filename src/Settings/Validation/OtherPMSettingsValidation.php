@@ -38,23 +38,24 @@ class OtherPMSettingsValidation extends AbstractValidationData
             'paymentMethods' => new Assert\All([
                 'constraints' => [
                     new Assert\Type('array'),
-                    new Assert\Collection([
-                        'fields' => [
-                            'minAmount' => [
-                                new Assert\Type('numeric'),
-                                new Assert\PositiveOrZero(),
-                            ],
-                            'maxAmount' => [
-                                new Assert\Type('numeric'),
-                                new Assert\PositiveOrZero(),
-                            ],
-                        ],
-                        'allowMissingFields' => true,
-                        'allowExtraFields' => true,
-                    ]),
                     new Assert\Callback(function ($item, ExecutionContextInterface $context) {
                         if (!is_array($item)) {
                             return; // Don't crash if bad input
+                        }
+
+                        $amountLabels = [
+                            'minAmount' => $this->module->l('minimum amount', 'OtherPMSettingsValidation'),
+                            'maxAmount' => $this->module->l('maximum amount', 'OtherPMSettingsValidation'),
+                        ];
+                        foreach ($amountLabels as $field => $label) {
+                            if (!array_key_exists($field, $item)) {
+                                continue;
+                            }
+                            if (!is_numeric($item[$field]) || $item[$field] < 0) {
+                                $context->buildViolation(sprintf($this->module->l('The %s for payment method %s must be a positive number', 'OtherPMSettingsValidation'), $label, $item['name'] ?? ''))
+                                    ->atPath(sprintf('[%s]', $field))
+                                    ->addViolation();
+                            }
                         }
 
                         if (

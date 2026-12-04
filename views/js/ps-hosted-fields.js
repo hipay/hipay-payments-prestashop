@@ -17,6 +17,72 @@
     return;
   }
 
+  let googlePayReady = false;
+  const googlePayTermsSelector = () => (prestashop.selectors && prestashop.selectors.checkout && prestashop.selectors.checkout.termsCheckboxSelector)
+    || 'input[name="conditions_to_approve[terms-and-conditions]"]';
+  const syncGooglePayBinary = () => {
+    const input = document.querySelector('input[name="payment-option"][data-module-name="hipay-payments-apm-googlepay"]');
+    const binary = document.querySelector('.js-payment-hipay-payments-apm-googlepay');
+    if (binary) {
+      binary.style.display = googlePayReady && input && input.checked ? '' : 'none';
+      // Grey out the button until T&C are accepted (the Classic theme does it natively, Hummingbird does not).
+      const terms = document.querySelectorAll(googlePayTermsSelector());
+      const termsAccepted = !terms.length || Array.from(terms).every((checkbox) => checkbox.checked);
+      binary.classList.toggle('disabled', !termsAccepted);
+      const error = document.getElementById('js-hipay-payments-googlepay-error-message');
+      if (termsAccepted && error && PSHiPayData.translations && error.textContent === PSHiPayData.translations.acceptTerms) {
+        error.textContent = '';
+        error.style.display = 'none';
+      }
+    }
+  };
+  document.addEventListener('change', (event) => {
+    if (event.target && ('payment-option' === event.target.name || event.target.matches(googlePayTermsSelector()))) {
+      // Run after PrestaShop's own payment option / T&C handlers.
+      setTimeout(syncGooglePayBinary, 0);
+    }
+  });
+  // The button itself does not receive clicks while disabled (see CSS): explain why instead.
+  document.addEventListener('click', (event) => {
+    const binary = event.target && event.target.closest && event.target.closest('.js-payment-hipay-payments-apm-googlepay.disabled');
+    if (!binary) {
+      return;
+    }
+    const error = document.getElementById('js-hipay-payments-googlepay-error-message');
+    if (error && PSHiPayData.translations && PSHiPayData.translations.acceptTerms) {
+      error.textContent = PSHiPayData.translations.acceptTerms;
+      error.style.display = 'block';
+    }
+  });
+
+  const setGooglePayOptionVisible = (visible) => {
+    googlePayReady = visible;
+    const input = document.querySelector('input[name="payment-option"][data-module-name="hipay-payments-apm-googlepay"]');
+    if (input) {
+      if (!visible && input.checked) {
+        input.checked = false;
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      const container = document.getElementById(input.id + '-container');
+      if (container) {
+        container.classList.toggle('hipay-googlepay-ready', visible);
+        container.style.display = visible ? '' : 'none';
+      }
+      if (!visible) {
+        [
+          document.getElementById(input.id + '-additional-information'),
+          document.getElementById('pay-with-' + input.id + '-form'),
+        ].forEach((el) => {
+          if (el) {
+            el.style.display = 'none';
+          }
+        });
+      }
+    }
+    syncGooglePayBinary();
+  };
+  setGooglePayOptionVisible(false);
+
   const resetRestoredCheckout = () => {
     const sel = (prestashop.selectors && prestashop.selectors.checkout && prestashop.selectors.checkout.termsCheckboxSelector) || 'input[name="conditions_to_approve[terms-and-conditions]"]';
     document.querySelectorAll('input[name="payment-option"]:checked, ' + sel + ':checked').forEach((input) => {
@@ -248,6 +314,191 @@
           hipayPaymentsInstances['paypal'].destroy();
           window.location.reload();
         });
+      }
+
+      let googlePayInstance = null;
+      let googlePaySubmitInProgress = false;
+
+      function getGooglePayElements() {
+        const input = document.querySelector('input[name="payment-option"][data-module-name="hipay-payments-apm-googlepay"]');
+
+        return {
+          input: input,
+          container: document.getElementById('js-hipay-payments-hosted-fields-form-googlepay'),
+          overlay: document.querySelector('.js-hipay-payments-hosted-fields-overlay-googlepay'),
+          error: document.getElementById('js-hipay-payments-googlepay-error-message'),
+        };
+      }
+
+      function showGooglePayError(message) {
+        const els = getGooglePayElements();
+        if (els.overlay) {
+          els.overlay.style.display = 'none';
+        }
+        if (els.error) {
+          els.error.textContent = message;
+          els.error.style.display = message ? 'block' : 'none';
+        }
+      }
+
+      function hideGooglePayOption() {
+        setGooglePayOptionVisible(false);
+      }
+
+      function isTermsAccepted() {
+        const termsSelector = (prestashop.selectors && prestashop.selectors.checkout && prestashop.selectors.checkout.termsCheckboxSelector)
+          || 'input[name="conditions_to_approve[terms-and-conditions]"]';
+        const terms = document.querySelectorAll(termsSelector);
+
+        return !terms.length || Array.from(terms).every((input) => input.checked);
+      }
+
+      function postPaymentData(payload) {
+        return fetch(PSHiPayData.paymentControllerUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        }).then((response) => {
+          if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+          }
+          return response.json();
+        });
+      }
+
+      function getGooglePayRiskData(data) {
+        let deviceFingerprint = data.device_fingerprint || null;
+        if (!deviceFingerprint && typeof window.ioGetBlackbox === 'function') {
+          try { deviceFingerprint = window.ioGetBlackbox().blackbox; } catch (e) {}
+        }
+        let browserInfo = data.browser_info || null;
+        if (!browserInfo) {
+          browserInfo = {
+            java_enabled: false,
+            javascript_enabled: true,
+            language: navigator.language,
+            color_depth: window.screen.colorDepth,
+            screen_height: window.screen.height,
+            screen_width: window.screen.width,
+            timezone: String(new Date().getTimezoneOffset()),
+            http_user_agent: navigator.userAgent,
+          };
+        }
+
+        return { device_fingerprint: deviceFingerprint, browser_info: browserInfo };
+      }
+
+      function submitGooglePayPayment(data) {
+        if (googlePaySubmitInProgress) {
+          return;
+        }
+        if (!isTermsAccepted()) {
+          showGooglePayError(PSHiPayData.translations.acceptTerms);
+
+          return;
+        }
+        googlePaySubmitInProgress = true;
+        showGooglePayError('');
+        const els = getGooglePayElements();
+        if (els.overlay) {
+          els.overlay.style.display = 'block';
+        }
+
+        const riskData = getGooglePayRiskData(data);
+        postPaymentData({
+          wallet: 'googlepay',
+          token: data.token,
+          payment_product: data.payment_product,
+          device_fingerprint: riskData.device_fingerprint,
+          browser_info: riskData.browser_info,
+        })
+          .then((result) => {
+            if (result.success) {
+              window.top.location.href = result.redirectUrl;
+            } else {
+              googlePaySubmitInProgress = false;
+              showGooglePayError(result.message || PSHiPayData.translations.googlePayError);
+            }
+          })
+          .catch((error) => {
+            googlePaySubmitInProgress = false;
+            console.error('Google Pay payment request failed:', error);
+            showGooglePayError(PSHiPayData.translations.googlePayError);
+          });
+      }
+
+      function destroyGooglePay() {
+        if (googlePayInstance && typeof googlePayInstance.destroy === 'function') {
+          try { googlePayInstance.destroy(); } catch (e) {}
+        }
+        googlePayInstance = null;
+        const els = getGooglePayElements();
+        if (els.container) {
+          els.container.innerHTML = '';
+        }
+      }
+
+      function initGooglePay() {
+        const specifics = PSHiPayData.googlePaySpecifics;
+        const els = getGooglePayElements();
+        if (!els.container || !specifics || Array.isArray(specifics)) {
+          return;
+        }
+        destroyGooglePay();
+
+        const googlePayHiPay = HiPay({
+          username: PSHiPayData.credentials.username,
+          password: PSHiPayData.credentials.password,
+          environment: PSHiPayData.credentials.env,
+          lang: prestashop.language.iso_code,
+        });
+
+        try {
+          Promise.resolve(googlePayHiPay.create('wallet', {
+            selector: 'js-hipay-payments-hosted-fields-form-googlepay',
+            provider: 'googlepay',
+            displayName: specifics.merchantDisplayName,
+            existingPaymentMethodRequired: false,
+            request: {
+              amount: specifics.amount,
+              currencyCode: specifics.currencyCode,
+              countryCode: specifics.countryCode,
+              supportedNetworks: specifics.supportedNetworks,
+            },
+          }))
+            .then((instance) => {
+              if (!instance) {
+                hideGooglePayOption();
+                return;
+              }
+              googlePayInstance = instance;
+              instance.on('ready', () => {
+                setGooglePayOptionVisible(true);
+              });
+              instance.on('unavailable', (event) => {
+                console.debug('Google Pay unavailable', event && event.code);
+                destroyGooglePay();
+                hideGooglePayOption();
+              });
+              instance.on('paymentAuthorized', (data) => submitGooglePayPayment(data || {}));
+              instance.on('paymentCanceled', () => {
+                console.debug('Google Pay payment canceled');
+              });
+              instance.on('paymentFailed', (event) => {
+                console.debug('Google Pay payment failed', event && event.code, event && event.details);
+                showGooglePayError(PSHiPayData.translations.googlePayError);
+              });
+              instance.on('warning', (event) => console.warn('Google Pay warning', event));
+              instance.on('error', (event) => console.error('Google Pay error', event));
+            })
+            .catch((err) => {
+              console.error('Google Pay init error:', err);
+              hideGooglePayOption();
+            });
+        } catch (err) {
+          console.error('Google Pay init exception:', err);
+          hideGooglePayOption();
+        }
       }
 
       const promiseErrorHandlerPayPal = (event) => {
@@ -516,6 +767,11 @@
 
           return;
         }
+        if ('googlepay' === code) {
+          initGooglePay();
+
+          return;
+        }
         if (['3xcb', '3xcb-no-fees', '4xcb', '4xcb-no-fees'].includes(code)) {
           const missingPhone = document.querySelector('.js-hipay-payments-oney-phone-message');
 
@@ -602,17 +858,7 @@
 
               document.getElementById('ioBB-'+code).value = response.device_fingerprint;
 
-              fetch(PSHiPayData.paymentControllerUrl, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(response),
-              })
-                .then(response => {
-                  if (!response.ok) {
-                    throw new Error(`HTTP error! status: ${response.status}`);
-                  }
-                  return response.json();
-                })
+              postPaymentData(response)
                 .then(data => {
                   if (data.success) {
                     window.top.location.href = data.redirectUrl;

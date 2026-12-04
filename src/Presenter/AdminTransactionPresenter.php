@@ -52,7 +52,9 @@ class AdminTransactionPresenter implements PresenterInterface
     public function present($object, int $idShop = null): array
     {
         $settings = $this->settingsLoader->withContext($idShop, null, true);
-        $paymentMethod = $settings->cardPaymentSettings->findByCode($object->getPaymentProduct());
+        $paymentMethod = TransactionPresenter::isGooglePayTransaction($object)
+            ? $settings->otherPMSettings->findByCode(\HiPay\PrestaShop\Settings\Entity\APM\GooglePay::CODE)
+            : $settings->cardPaymentSettings->findByCode($object->getPaymentProduct());
         if (false === $paymentMethod) {
             $paymentMethod = $settings->otherPMSettings->findByCode($object->getPaymentProduct());
         }

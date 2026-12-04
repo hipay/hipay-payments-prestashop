@@ -161,6 +161,8 @@ configuration:
       file: 'paypal.yml'
     - code: 'applepay'
       file: 'applepay.yml'
+    - code: 'googlepay'
+      file: 'googlepay.yml'
     - code: 'mbway'
       file: 'mbway.yml'
     - code: 'bizum'

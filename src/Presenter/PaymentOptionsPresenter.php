@@ -16,6 +16,7 @@ namespace HiPay\PrestaShop\Presenter;
 
 use HiPay\PrestaShop\Settings\Entity\AbstractAdvancedPaymentMethod;
 use HiPay\PrestaShop\Settings\Entity\AccountSettings;
+use HiPay\PrestaShop\Settings\Entity\APM\GooglePay;
 use HiPay\PrestaShop\Settings\Entity\CardPaymentSettings;
 use HiPay\PrestaShop\Settings\Settings;
 use libphonenumber\NumberParseException;
@@ -122,10 +123,16 @@ class PaymentOptionsPresenter implements PresenterInterface
             foreach ($availableAPM as $availableProduct) {
                 $extraMessage = '';
                 $tcMessage = '';
+                $paymentMethodName = $availableProduct instanceof GooglePay
+                    ? $availableProduct->resolveCheckoutLabel((int) $this->context->language->id)
+                    : $availableProduct->name;
                 switch ($availableProduct->displayMode) {
                     case AbstractAdvancedPaymentMethod::APM_DISPLAY_BINARY:
                         if ('applepay' === $availableProduct->code) {
                             $extraMessage = $this->context->smarty->fetch('module:hipaypayments/views/templates/front/applePayDeviceMessage.tpl');
+                            $tcMessage = $this->context->smarty->fetch('module:hipaypayments/views/templates/front/tcMessage.tpl');
+                        }
+                        if (GooglePay::CODE === $availableProduct->code) {
                             $tcMessage = $this->context->smarty->fetch('module:hipaypayments/views/templates/front/tcMessage.tpl');
                         }
                         if ('paypal' === $availableProduct->code) {
@@ -133,7 +140,7 @@ class PaymentOptionsPresenter implements PresenterInterface
                             $tcMessage = $this->context->smarty->fetch('module:hipaypayments/views/templates/front/tcMessage.tpl');
                         }
                         $paymentOption = (new \PrestaShop\PrestaShop\Core\Payment\PaymentOption())
-                            ->setCallToActionText(sprintf($this->module->l('Pay with %s', 'PaymentOptionsPresenter'), $availableProduct->name))
+                            ->setCallToActionText(sprintf($this->module->l('Pay with %s', 'PaymentOptionsPresenter'), $paymentMethodName))
                             ->setAdditionalInformation($environmentBlockHTML.$tcMessage.$extraMessage)
                             ->setBinary(true)
                             ->setLogo(sprintf('%sviews/img/logos/%s.svg', $this->module->getPathUri(), $availableProduct->code))
