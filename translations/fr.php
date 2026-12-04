@@ -355,3 +355,6 @@ $_MODULE['<{hipaypayments}prestashop>otherpmsettingsvalidation_6d528bcf8fc94b608
 $_MODULE['<{hipaypayments}prestashop>otherpmsettingsvalidation_e76e72654f2d6b25e4fa643cf2fb4f15'] = 'Le %s de la méthode de paiement %s doit être un nombre positif';
 $_MODULE['<{hipaypayments}prestashop>hipaypayments_1994f43f4134104e1ca9abb74ffe9b06'] = 'Veuillez accepter les conditions générales pour finaliser le paiement.';
 $_MODULE['<{hipaypayments}prestashop>hipaypayments_adfce183160e8bf993d60270b82ad318'] = 'Une erreur s\'est produite lors du traitement de votre paiement. Veuillez réessayer ou contacter notre service clientèle.';
+$_MODULE['<{hipaypayments}prestashop>hipaypayments_bbd0016c27250e43dc1ce77b2308a866'] = 'Le formulaire de paiement est en cours de chargement. Veuillez patienter quelques secondes puis réessayer.';
+$_MODULE['<{hipaypayments}prestashop>hipaypayments_5707ae195623b7047a8904c2f4108110'] = 'Le formulaire de paiement n\'a pas pu être chargé. Veuillez recharger la page puis réessayer.';
+$_MODULE['<{hipaypayments}prestashop>payment_ee36cc75d6daca54f949ae4c2963a7bf'] = 'Le formulaire de paiement n\'était pas prêt lors de la validation de votre commande. Veuillez réessayer.';

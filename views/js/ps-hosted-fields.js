@@ -94,6 +94,41 @@
     }
   });
 
+  // SDK state: 'loading' until the Hosted Fields handlers are attached, 'ready' afterwards, 'failed' on load error
+  let hipaySdkStatus = 'loading';
+  const hipayTranslations = PSHiPayData.translations || {};
+
+  const showHiPayFormError = (code, message) => {
+    const errorElement = document.getElementById('js-hipay-payments-'+code+'-error-message');
+    if (errorElement) {
+      errorElement.innerHTML = message;
+      errorElement.style.display = 'block';
+    }
+  };
+
+  const getHiPayFormCode = (form) => (form.id || '').replace('js-hipay-payments-form-', '');
+
+  const markHiPaySdkFailed = () => {
+    hipaySdkStatus = 'failed';
+    document.querySelectorAll('form.hipay-payments-form').forEach((form) => {
+      showHiPayFormError(getHiPayFormCode(form), hipayTranslations.sdkLoadFailed || 'The payment form could not be loaded. Please reload the page and try again.');
+    });
+  };
+
+  $(document).on('submit', 'form.hipay-payments-form', function (event) {
+    if ('1' === this.dataset.hipayHandled) {
+      return;
+    }
+    event.preventDefault();
+    showHiPayFormError(getHiPayFormCode(this), 'loading' === hipaySdkStatus
+      ? (hipayTranslations.sdkNotReady || 'The payment form is still loading. Please wait a few seconds and try again.')
+      : (hipayTranslations.sdkLoadFailed || 'The payment form could not be loaded. Please reload the page and try again.'));
+    const confirmationButton = document.querySelector('#payment-confirmation button');
+    if (confirmationButton) {
+      confirmationButton.disabled = false;
+    }
+  });
+
   try {
     // Fetch the integrity hash
     const response = await fetch('https://libs.hipay.com/js/sdkjs.integrity');
@@ -114,7 +149,7 @@
     script.integrity = integrityHash.trim();
     script.crossOrigin = 'anonymous';
 
-    script.onload = () => {
+    const initHiPayInstances = () => {
       console.log('HiPay SDK loaded successfully');
       const hipayPayments = HiPay({
         username: PSHiPayData.credentials.username,
@@ -824,7 +859,8 @@
       Object.keys(hipayPaymentsInstances).forEach(( code) => {
         hipaySubmitInProgress[code] = false;
 
-        $('#js-hipay-payments-form-'+code).on('submit', (event) => {
+        const $hipayForm = $('#js-hipay-payments-form-'+code);
+        $hipayForm.on('submit', (event) => {
           event.preventDefault();
 
           if (hipaySubmitInProgress[code]) {
@@ -864,11 +900,23 @@
             }
           );
         });
+        $hipayForm.attr('data-hipay-handled', '1');
       })
+    };
+
+    script.onload = () => {
+      try {
+        initHiPayInstances();
+        hipaySdkStatus = 'ready';
+      } catch (error) {
+        console.error('Error initializing HiPay SDK:', error);
+        markHiPaySdkFailed();
+      }
     };
 
     script.onerror = () => {
       console.error('Failed to load HiPay SDK');
+      markHiPaySdkFailed();
     };
 
     // Append the script to the document head
@@ -877,5 +925,6 @@
 
   } catch (error) {
     console.error('Error loading HiPay SDK:', error);
+    markHiPaySdkFailed();
   }
 })();

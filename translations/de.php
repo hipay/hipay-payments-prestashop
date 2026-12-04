@@ -343,3 +343,6 @@ $_MODULE['<{hipaypayments}prestashop>4xcb_d4eb15dbe541f91ce3d7ba2475658658'] = '
 $_MODULE['<{hipaypayments}prestashop>4xcb_a5e1350401474cf8e55fe0e7d4f0a20e'] = 'Optional. Von Oney in Ihrem Konfigurationskit bereitgestellter Händleraktionscode. Er wird unverändert bei jeder mit dieser Zahlungsart getätigten Zahlung übermittelt.';
 $_MODULE['<{hipaypayments}prestashop>4xcb-no-fees_d4eb15dbe541f91ce3d7ba2475658658'] = 'Händleraktion';
 $_MODULE['<{hipaypayments}prestashop>4xcb-no-fees_a5e1350401474cf8e55fe0e7d4f0a20e'] = 'Optional. Von Oney in Ihrem Konfigurationskit bereitgestellter Händleraktionscode. Er wird unverändert bei jeder mit dieser Zahlungsart getätigten Zahlung übermittelt.';
+$_MODULE['<{hipaypayments}prestashop>hipaypayments_bbd0016c27250e43dc1ce77b2308a866'] = 'Das Zahlungsformular wird noch geladen. Bitte warten Sie einige Sekunden und versuchen Sie es erneut.';
+$_MODULE['<{hipaypayments}prestashop>hipaypayments_5707ae195623b7047a8904c2f4108110'] = 'Das Zahlungsformular konnte nicht geladen werden. Bitte laden Sie die Seite neu und versuchen Sie es erneut.';
+$_MODULE['<{hipaypayments}prestashop>payment_ee36cc75d6daca54f949ae4c2963a7bf'] = 'Das Zahlungsformular war beim Absenden Ihrer Bestellung nicht bereit. Bitte versuchen Sie es erneut.';

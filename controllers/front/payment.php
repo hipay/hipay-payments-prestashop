@@ -69,11 +69,22 @@ class HiPayPaymentsPaymentModuleFrontController extends ModuleFrontController
         $loggerFactory = $this->module->getService('hp.logger.factory');
         $logger = $loggerFactory->withChannel('HostedFieldsPayment');
 
-        $data = json_decode(Tools::getValue('hipayData'), true);
+        if (!Tools::getIsset('hipayData')) {
+            $logger->error('Hosted Fields form submitted without hipayData (native form POST, HiPay SDK handler not attached)', [
+                'contentType' => $_SERVER['CONTENT_TYPE'] ?? '',
+                'ioBBPresent' => Tools::getIsset('ioBB'),
+            ]);
+            $this->errors[] = $this->module->l('The payment form was not ready when your order was submitted. Please try again.', 'payment');
+            $this->redirectWithNotifications($this->context->link->getPageLink('order'));
+        }
+
+        $rawHiPayData = (string) Tools::getValue('hipayData');
+        $data = json_decode($rawHiPayData, true);
         $logger->debug('Received Hosted Fields payment', null === $data ? [] : $data);
 
         try {
             if (null === $data) {
+                $logger->error('Received hipayData that could not be decoded', ['length' => strlen($rawHiPayData)]);
                 throw new Exception('Received null data');
             }
             $isGooglePay = \HiPay\PrestaShop\Settings\Entity\APM\GooglePay::CODE === ($data['wallet'] ?? '');

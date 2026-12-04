@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Google Pay
 
+### Fixed
+
+- Fixed "Received null data" when Hosted Fields form is submitted before SDK init
+
 
 ## [3.4.5] - 2026-11-27
 

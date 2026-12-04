@@ -341,6 +341,8 @@ class HiPayPayments extends PaymentModule
                             'total' => $this->l('Total'),
                             'acceptTerms' => $this->l('Please accept terms and conditions to complete the payment.'),
                             'googlePayError' => $this->l('An error occurred while processing your payment. Please try again or contact our customer support'),
+                            'sdkNotReady' => $this->l('The payment form is still loading. Please wait a few seconds and try again.'),
+                            'sdkLoadFailed' => $this->l('The payment form could not be loaded. Please reload the page and try again.'),
                         ],
                     ],
                 ]);
