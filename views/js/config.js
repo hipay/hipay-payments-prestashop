@@ -374,12 +374,14 @@ class HiPayFormManager {
         event.preventDefault();
 
         const idLang = btn.getAttribute('data-lang');
+        const scope = btn.closest('.form-group') || document;
 
-        document.querySelectorAll(this.selectors.inputs.hostedPageLangInput).forEach(input => {
+        scope.querySelectorAll(this.selectors.inputs.hostedPageLangInput).forEach(input => {
           input.style.display = input.getAttribute('data-lang') === idLang ? '' : 'none';
         });
 
-        langButtons.forEach(otherBtn => otherBtn.classList.toggle('active', otherBtn === btn));
+        scope.querySelectorAll(this.selectors.inputs.hostedPageLangBtn)
+          .forEach(otherBtn => otherBtn.classList.toggle('active', otherBtn === btn));
       });
     });
   }
