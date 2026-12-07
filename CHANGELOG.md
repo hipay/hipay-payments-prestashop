@@ -11,7 +11,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Google Pay
 
-
 ## [4.4.5] - 2026-11-27
 
 ### Fixed
